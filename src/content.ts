@@ -1,61 +1,23 @@
 const initGeminiTemple = () => {
-    // Detectamos si estamos dentro del iframe del sidepanel o en la pestaña principal
     const isSidePanel = window.self !== window.top;
-
-    // --- FUNCIÓN: BOTÓN DE SCROLL (Para todos los casos) ---
-    const injectScrollButton = () => {
-        if (document.getElementById('temple-scroll-btn')) return;
-
-        const btn = document.createElement('button');
-        btn.id = 'temple-scroll-btn';
-        btn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>`;
-
-        // Estilos para que encaje con la estética de Gemini
-        Object.assign(btn.style, {
-            position: 'fixed',
-            bottom: '100px',
-            right: '25px',
-            width: '45px',
-            height: '45px',
-            borderRadius: '12px',
-            backgroundColor: '#1E1E1E',
-            color: '#E3E3E3',
-            border: '1px solid #444746',
-            cursor: 'pointer',
-            zIndex: '9999',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-            transition: 'all 0.2s ease'
-        });
-
-        btn.onmouseover = () => btn.style.backgroundColor = '#2D2D2D';
-        btn.onmouseout = () => btn.style.backgroundColor = '#1E1E1E';
-
-        btn.onclick = () => {
-            const historyContainer = document.querySelector('[data-test-id="chat-history-container"]');
-            if (historyContainer) {
-                historyContainer.scrollTo({
-                    top: historyContainer.scrollHeight,
-                    behavior: 'smooth'
-                });
-            }
-        };
-
-        document.body.appendChild(btn);
-    };
+    let isAutomated = false;
 
     // --- FUNCIÓN: LIMPIEZA DE UI (Solo Sidepanel) ---
     const cleanupSidePanelUI = () => {
-        const standardSelectors = [
+        if (!isSidePanel || !isAutomated) return;
+
+        const selectors = [
             '[data-test-id="side-nav-menu-button"]',
             'bard-mode-switcher',
             '[data-test-id="pillbox"]'
         ];
-        standardSelectors.forEach(s => {
+
+        selectors.forEach(s => {
             const el = document.querySelector(s) as HTMLElement;
-            if (el) el.style.display = 'none';
+            if (el) {
+                el.style.display = 'none';
+                el.style.pointerEvents = 'none';
+            }
         });
 
         const accountBtn = document.querySelector('[aria-label*="Google Account:" i]') as HTMLElement;
@@ -65,16 +27,43 @@ const initGeminiTemple = () => {
         }
     };
 
-    // --- LÓGICA DE EJECUCIÓN ---
+    // --- FUNCIÓN: BOTÓN DE SCROLL (Solo Web Oficial) ---
+    const injectScrollButton = () => {
+        if (isSidePanel) return; // NO inyectar si es el sidepanel
+        if (document.getElementById('temple-scroll-btn')) return;
 
-    // Siempre intentamos poner el botón de scroll (con un observer por si el body cambia)
-    const scrollObserver = new MutationObserver(() => injectScrollButton());
-    scrollObserver.observe(document.body, { childList: true, subtree: true });
-    injectScrollButton(); // Llamada inicial
+        const btn = document.createElement('button');
+        btn.id = 'temple-scroll-btn';
+        btn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>`;
 
-    // Si es el sidepanel, ejecutamos la automatización agresiva
-    if (isSidePanel) {
-        console.log("🤖 AI Temple: Modo Sidepanel detectado.");
+        Object.assign(btn.style, {
+            position: 'fixed', bottom: '30px', right: '30px', width: '50px', height: '50px',
+            borderRadius: '50%', backgroundColor: '#1E1E1E', color: '#E3E3E3',
+            border: '1px solid #444746', cursor: 'pointer', zIndex: '9999',
+            display: 'flex', justifyContent: 'center', alignItems: 'center',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.5)', transition: 'all 0.2s ease'
+        });
+
+        btn.onmouseover = () => btn.style.backgroundColor = '#333333';
+        btn.onmouseout = () => btn.style.backgroundColor = '#1E1E1E';
+
+        btn.onclick = () => {
+            const container = document.querySelector('[data-test-id="chat-history-container"]');
+            if (container) container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        };
+        document.body.appendChild(btn);
+    };
+
+    // --- EJECUCIÓN SEGÚN ENTORNO ---
+
+    if (!isSidePanel) {
+        // MODO WEB OFICIAL: Solo botón de scroll
+        const scrollObserver = new MutationObserver(() => injectScrollButton());
+        scrollObserver.observe(document.body, { childList: true, subtree: true });
+        injectScrollButton();
+    }
+    else {
+        // MODO SIDEPANEL: Automatización + Limpieza
         const automationObserver = new MutationObserver((_, obs) => {
             const menuBtn = document.querySelector('[data-test-id="side-nav-menu-button"]') as HTMLElement;
             const tempChatBtn = document.querySelector('[data-test-id="temp-chat-button"]') as HTMLElement;
@@ -85,14 +74,21 @@ const initGeminiTemple = () => {
 
             if (tempChatBtn) {
                 tempChatBtn.click();
+                obs.disconnect();
+
                 setTimeout(() => {
+                    isAutomated = true;
                     cleanupSidePanelUI();
                     chrome.runtime.sendMessage({ action: "AUTOMATION_DONE" });
-                }, 150);
-                obs.disconnect();
+                }, 400);
             }
         });
+
         automationObserver.observe(document.body, { childList: true, subtree: true });
+
+        // Re-limpiar si Gemini intenta regenerar elementos
+        const reCleanupObserver = new MutationObserver(() => cleanupSidePanelUI());
+        reCleanupObserver.observe(document.body, { childList: true, subtree: true });
     }
 };
 

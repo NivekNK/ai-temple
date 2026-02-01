@@ -11,8 +11,8 @@
             height: 100vh;
             width: 100vw;
             overflow: hidden;
-            background: #000000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            font-family: sans-serif;
         }
 
         iframe {
@@ -27,14 +27,13 @@
             opacity: 1;
         }
 
-        /* Pantalla de Carga */
         #loading-screen {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: #000000;
+            background: #000;
             z-index: 9999;
             display: flex;
             flex-direction: column;
@@ -52,7 +51,6 @@
             width: 80px;
             height: 80px;
             margin-bottom: 30px;
-            /* Opcional: un ligero resplandor para que resalte en el fondo negro */
             filter: drop-shadow(0 0 10px rgba(76, 139, 245, 0.3));
         }
 
@@ -65,13 +63,13 @@
             animation: spin 0.8s linear infinite;
         }
 
-        .loading-text {
-            color: #FFFFFF;
-            font-size: 0.9rem;
+        .text {
+            color: #fff;
+            font-size: 0.8rem;
             margin-top: 20px;
-            font-weight: 300;
             letter-spacing: 1px;
             text-transform: uppercase;
+            opacity: 0.7;
         }
 
         @keyframes spin {
@@ -84,11 +82,10 @@
 
 <body>
     <div id="loading-screen">
-        <img src="../icons/icon128.png" class="logo" alt="Gemini Logo">
+        <img src="../icons/icon128.png" class="logo">
         <div class="spinner"></div>
-        <p class="loading-text">Iniciando AI Temple...</p>
+        <p class="text">AI Temple</p>
     </div>
-
     <iframe id="gemini-frame" src="about:blank" allow="clipboard-write; microphone"></iframe>
     <script src="../dist/sidepanel.js"></script>
 </body>
