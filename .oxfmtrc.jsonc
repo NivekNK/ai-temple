@@ -1,0 +1,23 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "semi": true,
+    "tabWidth": 4,
+    "useTabs": false,
+    "singleQuote": false,
+    "printWidth": 100,
+    "bracketSpacing": true,
+    "trailingComma": "all",
+    "ignorePatterns": [
+        "node_modules",
+        "dist",
+        ".data",
+        ".nitro",
+        ".cache",
+        ".output",
+        ".env",
+        ".env.*",
+        ".DS_Store",
+        ".gitignore",
+        ".git"
+    ]
+}
